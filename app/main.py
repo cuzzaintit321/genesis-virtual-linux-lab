@@ -5,7 +5,7 @@ from __future__ import annotations
 import json, os, re, secrets, sqlite3, subprocess, time, uuid
 from contextlib import contextmanager
 from pathlib import Path
-from fastapi import FastAPI, HTTPException, Header, Depends
+from fastapi import Request, FastAPI, HTTPException, Header, Depends
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -43,8 +43,15 @@ def init():
 
 init()
 
-def auth(x_genesis_token: str | None = Header(default=None)):
-    if TOKEN and not secrets.compare_digest(x_genesis_token or '', TOKEN):
+def auth(request: Request, x_genesis_token: str | None = Header(default=None)):
+    if not TOKEN:
+        if not request.client or request.client.host not in ('127.0.0.1', '::1'):
+            raise HTTPException(403, 'Set GENESIS_TOKEN for network access')
+        if request.url.hostname not in ('localhost', '127.0.0.1', '::1'):
+            raise HTTPException(403, 'Local host required')
+    if request.headers.get("sec-fetch-site") in ("cross-site", "same-site"):
+        raise HTTPException(403, "Open the lab directly")
+    if TOKEN and not secrets.compare_digest((x_genesis_token or '').encode(), TOKEN.encode()):
         raise HTTPException(401, 'Invalid GENESIS token')
 
 def audit(c, action, detail):

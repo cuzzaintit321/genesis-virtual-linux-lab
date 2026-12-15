@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 def test_lab_and_vm_planning():
-    c=TestClient(app)
+    c=TestClient(app, base_url='http://localhost', client=('127.0.0.1', 50000))
     assert c.get('/api/overview').status_code==200
     lab=c.post('/api/labs',json={'name':'Sandbox','description':'Disposable lab'})
     assert lab.status_code==200
@@ -19,3 +19,13 @@ def test_lab_and_vm_planning():
     assert ch.status_code==200
     assert c.post('/api/challenges/'+ch.json()['id']+'/complete').status_code==200
     assert c.get('/api/events').json()
+
+
+def test_remote_requires_token(monkeypatch):
+    from app import main
+    monkeypatch.setattr(main, 'TOKEN', '')
+    with TestClient(app) as c:
+        assert c.get('/api/overview').status_code == 403
+        monkeypatch.setattr(main, 'TOKEN', 'unit-test')
+        assert c.get('/api/overview').status_code == 401
+        assert c.get('/api/overview', headers={'x-genesis-token':'unit-test'}).is_success
