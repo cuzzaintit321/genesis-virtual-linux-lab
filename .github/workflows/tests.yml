@@ -1,15 +1,47 @@
-name: Regression tests
-on: [push, pull_request, workflow_dispatch]
+name: Regression & Security CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  test:
+  verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt
-      - run: python -m pytest -q
+          cache: 'pip'
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Lint with Ruff
+        run: ruff check .
+
+      - name: Security scan with Bandit
+        run: bandit -r app -ll
+
+      - name: Dependency audit with pip-audit
+        run: pip-audit -r requirements.txt
+
+      - name: Check frontend JavaScript syntax
+        run: node --check app/static/app.js
+
+      - name: Run automated tests
+        run: python -m pytest -v
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config -q
