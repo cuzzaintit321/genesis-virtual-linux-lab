@@ -10,6 +10,17 @@ A local-first **FastAPI + SQLite + libvirt** control plane for defining Linux le
 
 ---
 
+## Engineering overview
+
+A virtualization control-plane project that models lab inventories separately from host-side provisioning. The design favors explicit confirmation, libvirt lifecycle operations and auditable state transitions; virtual machine provisioning requires a compatible host and separate live acceptance testing.
+
+**Source map**
+
+- [`app`](app) — Control plane.
+- [`compose.yaml`](compose.yaml) — Container configuration.
+- [`docs`](docs) — Architecture and security notes.
+- [`tests`](tests) — Regression suite.
+
 ## Features
 
 - **Lab Workspaces**: Organize Linux troubleshooting scenarios and VM inventories.
