@@ -1,0 +1,28 @@
+services:
+  genesis:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: genesis-lab
+    ports:
+      - "127.0.0.1:8484:8484"
+    environment:
+      GENESIS_ENV: ${GENESIS_ENV:-production}
+      GENESIS_TOKEN: ${GENESIS_TOKEN:-}
+      GENESIS_DB: /app/data/genesis.db
+      GENESIS_LIBVIRT_URI: ${GENESIS_LIBVIRT_URI:-qemu:///system}
+      GENESIS_ENABLE_DOCS: ${GENESIS_ENABLE_DOCS:-false}
+      GENESIS_RATE_LIMIT: ${GENESIS_RATE_LIMIT:-300}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+      - genesis_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  genesis_data:

@@ -1,0 +1,21 @@
+[project]
+name = "genesis-virtual-linux-lab"
+version = "1.1.0"
+description = "Local-first FastAPI, SQLite, and libvirt control plane for QEMU/KVM Linux learning labs."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP", "PLW"]
+
+[tool.bandit]
+targets = ["app"]
