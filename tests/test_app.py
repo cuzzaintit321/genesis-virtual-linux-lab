@@ -166,6 +166,21 @@ def test_csrf_sec_fetch_site_and_origin_validation():
         ).status_code == 403
         assert c.post(
             '/api/labs',
+            json={'name': 'WrongPort', 'description': 'Different origin port'},
+            headers={'Origin': 'http://localhost:8080'},
+        ).status_code == 403
+        assert c.post(
+            '/api/labs',
+            json={'name': 'WrongScheme', 'description': 'Different origin scheme'},
+            headers={'Origin': 'https://localhost'},
+        ).status_code == 403
+        assert c.post(
+            '/api/labs',
+            json={'name': 'DefaultPort', 'description': 'Equivalent default port'},
+            headers={'Origin': 'http://localhost:80'},
+        ).status_code == 200
+        assert c.post(
+            '/api/labs',
             json={'name': 'SameOrigin', 'description': 'Valid'},
             headers={'Origin': 'http://localhost'},
         ).status_code == 200
