@@ -356,15 +356,36 @@ def auth(
 
     origin = request.headers.get('origin')
     if origin is not None:
-        parsed = urlparse(origin)
-        req_host = (request.url.hostname or '').lower()
-        origin_host = (parsed.hostname or '').lower()
-        if origin == 'null' or not origin_host or origin_host != req_host:
-            raise HTTPException(status.HTTP_403_FORBIDDEN, 'Cross-origin request blocked')
+        try:
+            parsed = urlparse(origin)
+            origin_host = (parsed.hostname or '').lower()
+            origin_port = parsed.port
+            request_port = request.url.port
+        except ValueError as exc:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN, 'Cross-origin request blocked'
+            ) from exc
+        origin_scheme = parsed.scheme.lower()
+        request_scheme = request.url.scheme.lower()
+        default_ports = {'http': 80, 'https': 443}
+        origin_effective_port = (
+            origin_port if origin_port is not None else default_ports.get(origin_scheme)
+        )
+        request_effective_port = (
+            request_port if request_port is not None else default_ports.get(request_scheme)
+        )
         if (
-            parsed.port is not None
-            and request.url.port is not None
-            and parsed.port != request.url.port
+            origin == 'null'
+            or origin_scheme not in {'http', 'https'}
+            or origin_scheme != request_scheme
+            or not origin_host
+            or origin_host != (request.url.hostname or '').lower()
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.path not in {'', '/'}
+            or parsed.query
+            or parsed.fragment
+            or origin_effective_port != request_effective_port
         ):
             raise HTTPException(status.HTTP_403_FORBIDDEN, 'Cross-origin request blocked')
 
